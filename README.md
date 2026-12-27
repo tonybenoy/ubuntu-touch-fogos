@@ -6,10 +6,10 @@ kernel and vendor. **Flashing erases the phone and can leave it unbootable. Back
 ## Status
 | Works | Not working | Untested |
 |---|---|---|
-| Boot, display (120 Hz mode) | Fingerprint unlock (sensor driver loads) | Wi-Fi, audio, camera, GPS |
-| 5G mobile data through NetworkManager, reconnects after boot | NFC | Calls, SMS, eSIM management |
-| Auto-rotate, Bluetooth powers on, AppArmor | IPv6 over mobile data | Bluetooth pairing |
-| | Docker (kernel options missing) | USB tethering (not set up) |
+| Boot, display (120 Hz mode) | Docker (kernel options missing) | Fingerprint enrolment and unlock |
+| 5G mobile data through NetworkManager, reconnects after boot | IPv6 over mobile data | Reading NFC tags, Bluetooth pairing |
+| Auto-rotate, AppArmor | USB tethering (not set up) | Wi-Fi, audio, camera, GPS |
+| Fingerprint service, NFC adapter, Bluetooth powers on | | Calls, SMS, eSIM management |
 
 The fixes were verified by replacing files on a running phone. **An image built from this exact tree has not
 been flashed**: it also uses UBports' standard boot ramdisk instead of the development one.
@@ -30,9 +30,12 @@ Then: `scripts/flash.sh <that directory>`.
   IPv4-only entries. `patches/ofono-binder-plugin-dual-stack.patch` merges them.
 - **No auto-connect after boot:** NetworkManager's oFono plugin never rechecked which saved profile fits the
   modem. `patches/network-manager-ofono-recheck.patch`.
-- **Fingerprint driver:** `goodix_fod_mmi` took the GPIO the FPC sensor needs, so it is not loaded.
+- **Fingerprint:** `goodix_fod_mmi` took the GPIO the FPC sensor needs, so it is not loaded. The stable
+  `biometryd` expects an Android library the Halium image lacks; the build fetches UBports' CI backport, which
+  talks to the HAL directly.
+- **NFC:** the vendor's AIDL HAL is not started by itself, and `nfcd` needs the newer binder protocol.
 
-`scripts/build-libs.sh` builds the two patched libraries into `overlay/`; `scripts/build.sh` runs it. A system
+`scripts/build-libs.sh` builds the two patched libraries and fetches `biometryd` into `overlay/`; `scripts/build.sh` runs it. A system
 update on the phone can overwrite them.
 
 See [NOTES.md](NOTES.md) for open work.

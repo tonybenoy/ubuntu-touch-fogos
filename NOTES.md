@@ -1,11 +1,10 @@
 # Working notes (2026-12-27)
 
 ## Open
-- **Fingerprint unlock:** the FPC HAL reports ok, but `biometryd` crashes: the Android-side library
-  `libbiometry_fp_api.so` is missing from the Halium system image.
-- **NFC:** the vendor HAL is AIDL (`android.hardware.nfc` INfc/default, Samsung, `/dev/sec-nfc`); `nfcd-binder-plugin`
-  1.2.1 does not connect to it.
-- **Docker:** needs kernel options. A first attempt changed vendor module symbol CRCs and was reverted.
+- **Test by hand:** fingerprint enrolment, reading an NFC tag.
+- `biometryd` comes from a UBports CI suite (`24.04-2.x_-_PR_biometryd_54`); move to the stable package once merged.
+- **Docker:** the running kernel lacks `POSIX_MQUEUE`, `CGROUP_PIDS`, `CGROUP_DEVICE`, `BRIDGE_NETFILTER` and
+  `NETFILTER_XT_MATCH_ADDRTYPE`. A first attempt changed vendor module symbol CRCs and was reverted.
 - **USB tethering:** not set up. `usb-moded` can fail with `configs/c.1: Device or resource busy`, probably because
   of the development debug gadget.
 - A full image from this tree has not been flashed.

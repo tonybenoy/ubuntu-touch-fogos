@@ -8,3 +8,6 @@
 *.log
 *.pem
 /overlay/system/usr/lib/aarch64-linux-gnu/
+/overlay/system/usr/bin/
+/overlay/system/usr/share/
+/overlay/system/usr/lib/systemd/
