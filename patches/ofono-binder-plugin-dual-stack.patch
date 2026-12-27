@@ -1,0 +1,232 @@
+diff --git a/src/binder_gprs_context.c b/src/binder_gprs_context.c
+index 7c57f3b..c3900ef 100644
+--- a/src/binder_gprs_context.c
++++ b/src/binder_gprs_context.c
+@@ -41,8 +41,12 @@ typedef struct binder_gprs_context_call {
+     ofono_gprs_context_cb_t cb;
+     gpointer data;
+     unsigned int cid;
++    guint family_timeout_id;
+ } BinderGprsContextCall;
+ 
++/* How long to wait for the second address family of a dual stack call */
++#define DUAL_STACK_WAIT_MS (2000)
++
+ typedef struct binder_gprs_context {
+     struct ofono_gprs_context* gc;
+     struct ofono_watch* watch;
+@@ -55,6 +59,7 @@ typedef struct binder_gprs_context {
+     BinderDataCall* active_call;
+     BinderGprsContextCall activate;
+     BinderGprsContextCall deactivate;
++    gboolean dual;
+ } BinderGprsContext;
+ 
+ #define DBG_(self,fmt,args...) DBG("%s" fmt, (self)->log_prefix, ##args)
+@@ -98,6 +103,121 @@ binder_gprs_context_address_family(
+     }
+ }
+ 
++static
++gboolean
++binder_gprs_context_has_family(
++    char* const* list,
++    int family)
++{
++    if (list) {
++        for (; *list; list++) {
++            if (binder_gprs_context_address_family(*list) == family) {
++                return TRUE;
++            }
++        }
++    }
++    return FALSE;
++}
++
++static
++gboolean
++binder_gprs_context_call_is_dual(
++    const BinderDataCall* call)
++{
++    return binder_gprs_context_has_family(call->addresses, AF_INET) &&
++        binder_gprs_context_has_family(call->addresses, AF_INET6);
++}
++
++/*
++ * IPv4 entries first, then IPv6. Each family comes from the new list if it
++ * has any entry of that family, otherwise from the previous one.
++ */
++static
++char**
++binder_gprs_context_merge_list(
++    char* const* list,
++    char* const* prev)
++{
++    static const int families[] = { AF_INET, AF_INET6 };
++    GPtrArray* out = g_ptr_array_new();
++    guint i;
++
++    for (i = 0; i < G_N_ELEMENTS(families); i++) {
++        const int family = families[i];
++        char* const* ptr =
++            binder_gprs_context_has_family(list, family) ? list : prev;
++
++        for (; ptr && *ptr; ptr++) {
++            if (binder_gprs_context_address_family(*ptr) == family) {
++                g_ptr_array_add(out, g_strdup(*ptr));
++            }
++        }
++    }
++    g_ptr_array_add(out, NULL);
++    return (char**) g_ptr_array_free(out, FALSE);
++}
++
++/*
++ * Some vendor RILs report a dual stack call as two alternating entries with
++ * the same cid, one per address family. Combine them.
++ */
++static
++BinderDataCall*
++binder_gprs_context_merge_call(
++    const BinderDataCall* call,
++    const BinderDataCall* prev)
++{
++    BinderDataCall* merged = binder_data_call_dup(call);
++
++#define MERGE_(field) G_STMT_START { \
++        char** list = binder_gprs_context_merge_list(call->field, \
++            prev ? prev->field : NULL); \
++        g_strfreev(merged->field); \
++        merged->field = list; \
++    } G_STMT_END
++
++    MERGE_(addresses);
++    MERGE_(gateways);
++    MERGE_(dnses);
++#undef MERGE_
++    return merged;
++}
++
++static
++void
++binder_gprs_context_activate_done(
++    BinderGprsContext* self,
++    gboolean ok)
++{
++    ofono_gprs_context_cb_t cb = self->activate.cb;
++    gpointer cb_data = self->activate.data;
++
++    if (self->activate.family_timeout_id) {
++        g_source_remove(self->activate.family_timeout_id);
++    }
++    memset(&self->activate, 0, sizeof(self->activate));
++
++    if (cb) {
++        struct ofono_error error;
++
++        cb(ok ? binder_error_ok(&error) : binder_error_failure(&error),
++            cb_data);
++    }
++}
++
++static
++gboolean
++binder_gprs_context_family_timeout(
++    gpointer user_data)
++{
++    BinderGprsContext* self = user_data;
++
++    DBG_(self, "only one address family received");
++    self->activate.family_timeout_id = 0;
++    binder_gprs_context_activate_done(self, TRUE);
++    return G_SOURCE_REMOVE;
++}
++
+ static
+ void
+ binder_gprs_context_free_active_call(
+@@ -165,6 +285,12 @@ binder_gprs_context_set_disconnected(
+         }
+     }
+ 
++    if (self->activate.family_timeout_id) {
++        /* The call dropped before the activation was completed */
++        self->active_ctx_cid = CTX_ID_NONE;
++        binder_gprs_context_activate_done(self, FALSE);
++    }
++
+     if (self->active_ctx_cid != CTX_ID_NONE) {
+         const guint id = self->active_ctx_cid;
+ 
+@@ -408,9 +534,13 @@ binder_gprs_context_call_list_changed(
+     BinderDataCall* prev_call = self->active_call;
+     const BinderDataCall* call = binder_data_call_find(data->calls,
+         prev_call->cid);
++    BinderDataCall* merged = NULL;
+     int change = 0;
+ 
+     if (call && call->active != RADIO_DATA_CALL_INACTIVE) {
++        if (self->dual) {
++            call = merged = binder_gprs_context_merge_call(call, prev_call);
++        }
+         /* Compare it against the last known state */
+         change = binder_gprs_context_data_call_change(call, prev_call);
+     } else {
+@@ -424,6 +554,7 @@ binder_gprs_context_call_list_changed(
+         return;
+     } else if (!change) {
+         DBG_(self, "call %u didn't change", call->cid);
++        binder_data_call_free(merged);
+         return;
+     } else {
+         DBG_(self, "call %u changed", call->cid);
+@@ -466,8 +597,14 @@ binder_gprs_context_call_list_changed(
+         binder_gprs_context_set_proxy_cscf(gc, call);
+     }
+ 
+-    ofono_gprs_context_signal_change(gc, self->active_ctx_cid);
++    if (!self->activate.family_timeout_id) {
++        ofono_gprs_context_signal_change(gc, self->active_ctx_cid);
++    } else if (binder_gprs_context_call_is_dual(call)) {
++        /* The core reads the settings when the activation completes */
++        binder_gprs_context_activate_done(self, TRUE);
++    }
+     binder_data_call_free(prev_call);
++    binder_data_call_free(merged);
+ }
+ 
+ static
+@@ -514,6 +651,15 @@ binder_gprs_context_activate_primary_cb(
+         binder_gprs_context_set_dns_servers(gc, call);
+         binder_gprs_context_set_proxy_cscf(gc, call);
+         binder_error_init_ok(&error);
++
++        if (self->dual && !binder_gprs_context_call_is_dual(call)) {
++            DBG_(self, "waiting for the other address family");
++            self->activate.req = NULL;
++            self->activate.family_timeout_id =
++                g_timeout_add(DUAL_STACK_WAIT_MS,
++                    binder_gprs_context_family_timeout, self);
++            return;
++        }
+     }
+ 
+     cb = self->activate.cb;
+@@ -561,6 +707,7 @@ binder_gprs_context_activate_primary(
+     self->activate.cb = cb;
+     self->activate.data = data;
+     self->activate.cid = ctx->cid;
++    self->dual = (ctx->proto == OFONO_GPRS_PROTO_IPV4V6);
+     self->activate.req = binder_data_call_setup(self->data, ctx,
+         ofono_gprs_context_get_assigned_type(gc),
+         binder_gprs_context_activate_primary_cb, self);
+@@ -690,6 +837,9 @@ binder_gprs_context_remove(
+             NULL, NULL);
+     }
+ 
++    if (self->activate.family_timeout_id) {
++        g_source_remove(self->activate.family_timeout_id);
++    }
+     binder_data_remove_handler(self->data, self->calls_changed_id);
+     binder_data_unref(self->data);
+     binder_network_unref(self->network);

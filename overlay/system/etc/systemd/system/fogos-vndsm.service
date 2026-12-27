@@ -1,0 +1,14 @@
+[Unit]
+Description=fogos: let vndservicemanager run without selinuxfs (patched rc and preload shim)
+DefaultDependencies=no
+After=mount-android-partitions.service
+Before=lxc-android-config.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/mount --bind /etc/systemd/system/fogos/vndservicemanager.rc /var/lib/lxc/android/rootfs/vendor/etc/init/vndservicemanager.rc
+ExecStart=/bin/mount --bind /etc/systemd/system/fogos/lib /var/lib/lxc/android/rootfs/vendor/lost+found
+
+[Install]
+WantedBy=sysinit.target

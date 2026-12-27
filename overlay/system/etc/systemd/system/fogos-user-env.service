@@ -1,0 +1,13 @@
+[Unit]
+Description=fogos: graphics environment for the Lomiri user services (libhybris)
+Before=lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# /etc/systemd/user is read-only here, so the drop-in goes to /run at each boot.
+ExecStart=/bin/mkdir -p /run/systemd/user/lomiri-.service.d
+ExecStart=/bin/cp /etc/systemd/system/fogos/lomiri-env.conf /run/systemd/user/lomiri-.service.d/fogos.conf
+
+[Install]
+WantedBy=multi-user.target

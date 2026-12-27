@@ -1,0 +1,18 @@
+diff --git a/src/core/devices/wwan/nm-modem-ofono.c b/src/core/devices/wwan/nm-modem-ofono.c
+index 3e0bbd486..900de1a25 100644
+--- a/src/core/devices/wwan/nm-modem-ofono.c
++++ b/src/core/devices/wwan/nm-modem-ofono.c
+@@ -760,6 +760,13 @@ update_connection_list(NMModemOfono *self)
+              */
+         }
+     }
++
++    /*
++     * A profile saved earlier only becomes compatible now that its context is
++     * known. Nothing else tells the device to look again, so reuse the SIM ID
++     * notification, which makes it recheck the available connections.
++     */
++    g_object_notify(G_OBJECT(self), NM_MODEM_SIM_ID);
+ }
+ 
+ static void handle_settings(NMModemOfono *self, GVariant *v_dict);

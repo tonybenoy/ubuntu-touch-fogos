@@ -1,0 +1,8 @@
+service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder
+    setenv LD_PRELOAD /vendor/lost+found/libfogos_selinux_shim.so
+    class core
+    user system
+    group system readproc
+    file /dev/kmsg w
+    task_profiles ServiceCapacityLow
+    shutdown critical

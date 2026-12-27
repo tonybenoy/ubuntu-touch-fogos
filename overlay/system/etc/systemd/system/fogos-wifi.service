@@ -1,0 +1,12 @@
+[Unit]
+Description=fogos: switch the Qualcomm Wi-Fi driver on once its firmware is ready
+After=lxc-android-config.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# /dev/wlan returns an I/O error until the WLAN firmware has loaded, so retry.
+ExecStart=/bin/sh -c 'for i in $(seq 60); do ip link show wlan0 >/dev/null 2>&1 && exit 0; [ -e /dev/wlan ] && echo ON >/dev/wlan 2>/dev/null; sleep 3; done; exit 1'
+
+[Install]
+WantedBy=multi-user.target

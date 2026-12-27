@@ -1,0 +1,2 @@
+# libhybris does not search vendor/egl, where eglSubDriverAndroid.so lives.
+export HYBRIS_LD_LIBRARY_PATH=/android/vendor/lib64/egl:/vendor/lib64/egl:/system/lib64:/odm/lib64:/vendor/lib64

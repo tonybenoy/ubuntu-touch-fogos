@@ -1,0 +1,22 @@
+# libdeviceinfo reads /etc/deviceinfo/devices/<ro.product.device>.yaml.
+# First-boot minimum; cutouts, flashlight etc. come after it boots.
+fogos:
+  Name: fogos
+  PrettyName: moto g34 5G
+  DeviceType: phone
+  # 720x1600 panel; the default came out oversized.
+  GridUnit: 16
+  # Android radio is served by qcril over binder/hwbinder, not the RIL socket.
+  OfonoPlugin: binder
+  # Centre punch-hole and rounded corners, physical pixels on 720x1600. From LineageOS's
+  # fogos overlay: hole 50 px circle at x 335-385, y 19-69; top corner radius 66 px.
+  # Margins are a first guess, not yet checked on the screen.
+  CollapsedPanelHeight: 80
+  DisplayCutoutsCollapsed:
+    - 0 0 22 80
+    - 329 0 62 80
+    - 698 0 22 80
+  DisplayCutoutsExpanded:
+    - 0 0 22 124
+    - 314 0 92 124
+    - 698 0 22 124

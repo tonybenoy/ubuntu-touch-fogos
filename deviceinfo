@@ -1,0 +1,40 @@
+# moto g34 5G (fogos), SM6375. Ubuntu Touch 24.04-2.x on Halium 16, LineageOS 23.2 (Android 16) kernel and vendor.
+deviceinfo_name="moto g34 5G"
+deviceinfo_manufacturer="Motorola"
+deviceinfo_codename="fogos"
+deviceinfo_arch="aarch64"
+deviceinfo_halium_version="16"
+deviceinfo_ubuntu_touch_release="24.04-2.x"
+
+deviceinfo_kernel_source="https://github.com/LineageOS/android_kernel_motorola_sm6375.git"
+deviceinfo_kernel_source_branch="lineage-23.2"
+# Fragment order follows LineageOS BoardConfig; halium.config last.
+deviceinfo_kernel_defconfig="vendor/holi-qgki_defconfig vendor/ext_config/lineage_moto-holi.config vendor/ext_config/moto-holi-fogos.config vendor/halium.config"
+deviceinfo_kernel_clang_compile="true"
+deviceinfo_kernel_llvm_compile="true"
+# DTB and dtbo stay the ones LineageOS installed (vendor_boot, dtbo).
+deviceinfo_kernel_image_name="Image"
+
+deviceinfo_kernel_cmdline="androidboot.console=ttyMSM0 androidboot.hardware=qcom androidboot.memcg=1 androidboot.usbcontroller=4e00000.dwc3 cgroup.memory=nokmem,nosocket ip6table_raw.raw_before_defrag=1 iptable_raw.raw_before_defrag=1 loop.max_part=7 lpm_levels.sleep_disabled=1 msm_rtb.filter=0x237 pcie_ports=compat service_locator.enable=1 swiotlb=0 androidboot.hab.product=fogos console=tty0 rw selinux=0 security=apparmor apparmor=1 systempart=/dev/mapper/system log_buf_len=8M"
+
+deviceinfo_bootimg_header_version="3"
+deviceinfo_bootimg_os_version="16"
+deviceinfo_bootimg_os_patch_level="2026-10"
+deviceinfo_bootimg_qcdt="false"
+deviceinfo_bootimg_partition_size="100663296"
+# vendor_boot ramdisk is lz4; the kernel cannot read a gzip archive appended after it.
+deviceinfo_ramdisk_compression="lz4"
+deviceinfo_flash_pagesize="4096"
+deviceinfo_flash_offset_base="0x00000000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x01000000"
+deviceinfo_flash_offset_second="0x00000000"
+deviceinfo_flash_offset_tags="0x00000100"
+deviceinfo_flash_offset_dtb="0x01f00000"
+
+deviceinfo_system_partition_size="4096M"
+deviceinfo_rootfs_image_sector_size="4096"
+
+# Qualcomm drivers trip clang's -Wfortify-source under -Werror (string truncation in debug labels).
+export KCFLAGS="-Wno-fortify-source"
+

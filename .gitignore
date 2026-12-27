@@ -1,0 +1,10 @@
+/build-tools/
+/workdir/
+/out/
+/ota/
+/images/
+*.img
+*.zip
+*.log
+*.pem
+/overlay/system/usr/lib/aarch64-linux-gnu/

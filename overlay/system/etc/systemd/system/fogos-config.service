@@ -1,0 +1,12 @@
+[Unit]
+Description=fogos: radio configuration and screen scale (these parts of /etc are read-only)
+Before=ofono.service lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'mkdir -p /run/fogos-ofono && cp -a /etc/ofono/. /run/fogos-ofono/ && cp -r /etc/systemd/system/fogos/ofono/. /run/fogos-ofono/ && mount --bind /run/fogos-ofono /etc/ofono'
+ExecStart=/bin/mount --bind /etc/systemd/system/fogos/fogos.yaml /etc/deviceinfo/devices/fogos.yaml
+
+[Install]
+WantedBy=multi-user.target
