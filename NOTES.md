@@ -1,7 +1,7 @@
 # Working notes (2026-12-27)
 
 ## Open
-- **Test by hand:** fingerprint enrolment, reading an NFC tag.
+- **Test by hand:** reading an NFC tag, Bluetooth pairing, audio, GPS.
 - `biometryd` comes from a UBports CI suite (`24.04-2.x_-_PR_biometryd_54`); move to the stable package once merged.
 - **Docker:** the running kernel lacks `POSIX_MQUEUE`, `CGROUP_PIDS`, `CGROUP_DEVICE`, `BRIDGE_NETFILTER` and
   `NETFILTER_XT_MATCH_ADDRTYPE`. A first attempt changed vendor module symbol CRCs and was reverted.

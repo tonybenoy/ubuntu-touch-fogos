@@ -6,10 +6,10 @@ kernel and vendor. **Flashing erases the phone and can leave it unbootable. Back
 ## Status
 | Works | Not working | Untested |
 |---|---|---|
-| Boot, display (120 Hz mode) | Docker (kernel options missing) | Fingerprint enrolment and unlock |
-| 5G mobile data through NetworkManager, reconnects after boot | IPv6 over mobile data | Reading NFC tags, Bluetooth pairing |
-| Auto-rotate, AppArmor | USB tethering (not set up) | Wi-Fi, audio, camera, GPS |
-| Fingerprint service, NFC adapter, Bluetooth powers on | | Calls, SMS, eSIM management |
+| Boot, display (120 Hz mode) | Docker (kernel options missing) | Reading NFC tags, Bluetooth pairing |
+| 5G mobile data, calls, SMS, eSIM | IPv6 over mobile data | Audio, GPS |
+| Wi-Fi, camera, fingerprint | USB tethering (not set up) | |
+| Auto-rotate, AppArmor, NFC adapter, Bluetooth powers on | | |
 
 The fixes were verified by replacing files on a running phone. **An image built from this exact tree has not
 been flashed**: it also uses UBports' standard boot ramdisk instead of the development one.
